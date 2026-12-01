@@ -2,6 +2,13 @@ name: "Code scanning - action"
 
 on:
   push:
+    # Dependabot push runs get a read-only token and cannot upload SARIF.
+    # The pull_request run scans these branches instead.
+    branches-ignore:
+      - 'dependabot/**'
+    # A branch filter alone would stop tag pushes from triggering scans.
+    tags:
+      - '**'
   pull_request:
   schedule:
     - cron: '0 19 * * 0'

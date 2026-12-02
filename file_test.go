@@ -116,3 +116,49 @@ func TestSerializeMaxSize(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveInsecurePaths(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{
+			name: "mixed",
+			in:   []string{"../lead", "a.txt", "", "../evil", `dir\back.txt`, "/abs/path", "dir/b.txt", "a/../../escape", ".."},
+			want: []string{"a.txt", "", "dir/b.txt"},
+		},
+		{
+			name: "all_insecure",
+			in:   []string{"../a", `b\c`, "/d"},
+			want: []string{},
+		},
+		{
+			name: "all_valid",
+			in:   []string{"", "a.txt", "dir/b.txt"},
+			want: []string{"", "a.txt", "dir/b.txt"},
+		},
+		{
+			name: "empty",
+			in:   nil,
+			want: []string{},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var f Files
+			for _, n := range tc.in {
+				f = append(f, File{Name: n})
+			}
+			f.RemoveInsecurePaths()
+			got := make([]string, len(f))
+			for i, file := range f {
+				got[i] = file.Name
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

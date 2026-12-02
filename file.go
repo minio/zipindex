@@ -236,19 +236,15 @@ func compress(dst []byte, ver byte, payload []byte) ([]byte, error) {
 // RemoveInsecurePaths will remove any file with path deemed insecure.
 // This is files that fail either !filepath.IsLocal(file.Name) or contain a backslash.
 func (f *Files) RemoveInsecurePaths() {
-	files := *f
-	for i, file := range files {
+	*f = slices.DeleteFunc(*f, func(file File) bool {
 		if file.Name == "" {
 			// Zip permits an empty file name field.
-			continue
+			return false
 		}
 		// The zip specification states that names must use forward slashes,
 		// so consider any backslashes in the name insecure.
-		if !filepath.IsLocal(file.Name) || strings.Contains(file.Name, `\`) {
-			files = append(files[:i], files[:i+1]...)
-		}
-	}
-	*f = files
+		return !filepath.IsLocal(file.Name) || strings.Contains(file.Name, `\`)
+	})
 }
 
 // Sort files by offset in zip file.
